@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - Railway Reservation System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+    
+    <div id="navbar"></div>
+
+    <main class="py-4">
+        <div class="container">
+            
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <h2 class="fw-bold">
+                        <i class="bi bi-ticket-perforated me-2"></i>My Bookings
+                    </h2>
+                    <p class="text-muted">View and manage your train reservations</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="search.html" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i>New Booking
+                    </a>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-12">
+                    <ul class="nav nav-pills" id="filterTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="all-tab" data-filter="all" type="button">
+                                All Bookings
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="upcoming-tab" data-filter="upcoming" type="button">
+                                Upcoming
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="completed-tab" data-filter="completed" type="button">
+                                Completed
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="cancelled-tab" data-filter="cancelled" type="button">
+                                Cancelled
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body" id="bookingsContainer">
+                            
+                            <div class="text-center py-5" id="loadingSpinner">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-3 text-muted">Loading your bookings...</p>
+                            </div>
+
+                            <div id="bookingsList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal fade" id="bookingModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-ticket-detailed me-2"></i>Booking Details
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="bookingDetailsContent">
+                    
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="printTicket()">
+                        <i class="bi bi-printer me-2"></i>Print Ticket
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="cancelModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Cancel Booking
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel this booking?</p>
+                    <p class="text-muted small">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Keep It</button>
+                    <button type="button" class="btn btn-danger" id="confirmCancelBtn">
+                        Yes, Cancel Booking
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/components.js"></script>
+
+    <script>
+        let allBookings = [];
+        let currentFilter = 'all';
+        let selectedBookingId = null;
+
+        Auth.requireAuth();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadBookings();
+            setupFilterTabs();
+        });
+
+        function setupFilterTabs() {
+            const tabs = document.querySelectorAll('#filterTabs button');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function () {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFilter = this.dataset.filter;
+                    filterBookings();
+                });
+            });
+        }
+
+        async function loadBookings() {
+            const spinner = document.getElementById('loadingSpinner');
+            const container = document.getElementById('bookingsList');
+
+            try {
+                const response = await API.get(API_ENDPOINTS.booking.list);
+
+                spinner.style.display = 'none';
+
+                if (response.success) {
+                    allBookings = response.data || [];
+                    filterBookings();
+                } else {
+                    throw new Error(response.error || 'Failed to load bookings');
+                }
+            } catch (error) {
+                spinner.style.display = 'none';
+                container.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function filterBookings() {
+            const container = document.getElementById('bookingsList');
+            let filtered = allBookings;
+            const today = new Date();
+
+            if (currentFilter === 'upcoming') {
+                filtered = allBookings.filter(b => {
+                    const travelDate = new Date(b.TravelDate);
+                    return travelDate >= today && b.Status === 'Confirmed';
+                });
+            } else if (currentFilter === 'completed') {
+                filtered = allBookings.filter(b => b.Status === 'Completed');
+            } else if (currentFilter === 'cancelled') {
+                filtered = allBookings.filter(b => b.Status === 'Cancelled');
+            }
+
+            displayBookings(filtered);
+        }
+
+        function displayBookings(bookings) {
+            const container = document.getElementById('bookingsList');
+
+            if (bookings.length === 0) {
+                container.innerHTML = Components.emptyState(
+                    'bi-inbox',
+                    'No Bookings Found',
+                    currentFilter === 'all'
+                        ? 'Start by searching for trains and making your first booking!'
+                        : `No ${currentFilter} bookings found.`
+                );
+                return;
+            }
+
+            let html = '';
+
+            bookings.forEach(booking => {
+                const statusClass = {
+                    'Confirmed': 'success',
+                    'Pending': 'warning',
+                    'Cancelled': 'danger',
+                    'Completed': 'info'
+                }[booking.Status] || 'secondary';
+
+                const canCancel = booking.Status === 'Confirmed' || booking.Status === 'Pending';
+
+                html += `
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <h5 class="mb-0 me-3">
+                                            <i class="bi bi-train-front me-2"></i>
+                                            ${booking.TrainName || 'Train #' + booking.TrainID}
+                                        </h5>
+                                        <span class="badge bg-${statusClass}">${booking.Status}</span>
+                                    </div>
+                                    
+                                    <div class="mb-2">
+                                        <i class="bi bi-geo-alt-fill text-primary me-2"></i>
+                                        <strong>${booking.SourceStation || 'N/A'}</strong>
+                                        <i class="bi bi-arrow-right mx-2"></i>
+                                        <strong>${booking.DestinationStation || 'N/A'}</strong>
+                                    </div>
+                                    
+                                    <div class="row text-muted small">
+                                        <div class="col-md-4">
+                                            <i class="bi bi-calendar me-1"></i>
+                                            ${booking.TravelDate ? formatDate(booking.TravelDate) : 'N/A'}
+                                        </div>
+                                        <div class="col-md-4">
+                                            <i class="bi bi-clock me-1"></i>
+                                            ${formatTime(booking.DepartureTime)}
+                                        </div>
+                                        <div class="col-md-4">
+                                            <i class="bi bi-hash me-1"></i>
+                                            ${booking.BookingRef || booking.BookingID}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4 text-end">
+                                    <h4 class="text-primary mb-3">${formatCurrency(booking.TotalFare || 0)}</h4>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-outline-primary btn-sm" onclick="viewBooking(${booking.BookingID})">
+                                            <i class="bi bi-eye me-2"></i>View Details
+                                        </button>
+                                        ${canCancel
+                        ? `<button class="btn btn-outline-danger btn-sm" onclick="showCancelModal(${booking.BookingID})">
+                                                <i class="bi bi-x-circle me-2"></i>Cancel
+                                            </button>`
+                        : ''
+                    }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        async function viewBooking(bookingId) {
+            const modal = new bootstrap.Modal(document.getElementById('bookingModal'));
+            const content = document.getElementById('bookingDetailsContent');
+
+            content.innerHTML = Components.loadingSpinner('Loading booking details...');
+            modal.show();
+
+            try {
+                const response = await API.get(API_ENDPOINTS.booking.get, { id: bookingId });
+
+                if (response.success) {
+                    const booking = response.data;
+                    content.innerHTML = `
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">Booking Reference</label>
+                                <p class="fw-bold">${booking.BookingRef || booking.BookingID}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">Status</label>
+                                <p>${Components.badge(booking.Status, booking.Status.toLowerCase())}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">Train</label>
+                                <p class="fw-bold">${booking.TrainName || 'N/A'}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">Travel Date</label>
+                                <p class="fw-bold">${formatDate(booking.TravelDate)}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">From</label>
+                                <p class="fw-bold">${booking.SourceStation}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">To</label>
+                                <p class="fw-bold">${booking.DestinationStation}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">Class</label>
+                                <p class="fw-bold">${booking.SeatClass || 'N/A'}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-muted small">Total Fare</label>
+                                <p class="fw-bold text-primary fs-5">${formatCurrency(booking.TotalFare)}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                content.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Failed to load booking details
+                    </div>
+                `;
+            }
+        }
+
+        function showCancelModal(bookingId) {
+            selectedBookingId = bookingId;
+            const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+            modal.show();
+        }
+
+        document.getElementById('confirmCancelBtn').addEventListener('click', async function () {
+            if (!selectedBookingId) return;
+
+            const btn = this;
+            const originalText = btn.innerHTML;
+            showLoading(btn);
+
+            try {
+                const user = Auth.getUser();
+                const response = await API.post(API_ENDPOINTS.booking.cancel, {
+                    bookingID: selectedBookingId,
+                    passenger_id: user ? user.PassengerID : 0
+                });
+
+                if (response.success) {
+                    showToast('Booking cancelled successfully', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('cancelModal')).hide();
+                    await loadBookings();
+                } else {
+                    throw new Error(response.error || 'Cancellation failed');
+                }
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading(btn, originalText);
+            }
+        });
+
+        function printTicket() {
+            window.print();
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Railway Reservation System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+    
+    <div id="navbar"></div>
+
+    <main class="py-4">
+        <div class="container-fluid">
+            
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2 class="fw-bold">
+                        <i class="bi bi-speedometer2 me-2"></i>Admin Dashboard
+                    </h2>
+                    <p class="text-muted">System overview and statistics</p>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card primary">
+                        <h3 id="totalTrains">0</h3>
+                        <p><i class="bi bi-train-front me-2"></i>Total Trains</p>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card success">
+                        <h3 id="totalStations">0</h3>
+                        <p><i class="bi bi-geo-alt me-2"></i>Stations</p>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card warning">
+                        <h3 id="totalRoutes">0</h3>
+                        <p><i class="bi bi-signpost me-2"></i>Routes</p>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card info">
+                        <h3 id="activeSchedules">0</h3>
+                        <p><i class="bi bi-calendar3 me-2"></i>Active Schedules</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <a href="trains.html" class="btn btn-primary w-100">
+                                        <i class="bi bi-train-front me-2"></i>Manage Trains
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="stations.html" class="btn btn-success w-100">
+                                        <i class="bi bi-geo-alt me-2"></i>Manage Stations
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="routes.html" class="btn btn-warning w-100">
+                                        <i class="bi bi-signpost me-2"></i>Manage Routes
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="schedules.html" class="btn btn-info w-100">
+                                        <i class="bi bi-calendar3 me-2"></i>Manage Schedules
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-train-front me-2"></i>Recent Trains</h5>
+                            <a href="trains.html" class="btn btn-sm btn-outline-primary">View All</a>
+                        </div>
+                        <div class="card-body" id="recentTrainsContainer">
+                            <div class="text-center py-4" id="trainsLoading">
+                                <div class="spinner-border spinner-border-sm text-primary"></div>
+                            </div>
+                            <div id="trainsList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Active Schedules</h5>
+                            <a href="schedules.html" class="btn btn-sm btn-outline-primary">View All</a>
+                        </div>
+                        <div class="card-body" id="recentSchedulesContainer">
+                            <div class="text-center py-4" id="schedulesLoading">
+                                <div class="spinner-border spinner-border-sm text-primary"></div>
+                            </div>
+                            <div id="schedulesList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/components.js"></script>
+
+    <script>
+        
+        Auth.requireAdmin();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            await Promise.all([
+                loadStatistics(),
+                loadRecentTrains(),
+                loadRecentSchedules()
+            ]);
+        }
+
+        async function loadStatistics() {
+            try {
+                
+                const trainsResp = await API.get(API_ENDPOINTS.trains.list, { limit: 1 });
+                if (trainsResp.success && trainsResp.pagination) {
+                    document.getElementById('totalTrains').textContent = trainsResp.pagination.total;
+                }
+
+                const stationsResp = await API.get(API_ENDPOINTS.stations.list, { limit: 1 });
+                if (stationsResp.success && stationsResp.pagination) {
+                    document.getElementById('totalStations').textContent = stationsResp.pagination.total;
+                }
+
+                const routesResp = await API.get(API_ENDPOINTS.routes.list, { limit: 1 });
+                if (routesResp.success && routesResp.pagination) {
+                    document.getElementById('totalRoutes').textContent = routesResp.pagination.total;
+                }
+
+                const schedulesResp = await API.get(API_ENDPOINTS.schedules.active);
+                if (schedulesResp.success && schedulesResp.data) {
+                    document.getElementById('activeSchedules').textContent = schedulesResp.data.length;
+                }
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+
+        async function loadRecentTrains() {
+            const container = document.getElementById('trainsList');
+            const loading = document.getElementById('trainsLoading');
+
+            try {
+                const response = await API.get(API_ENDPOINTS.trains.list, { limit: 5 });
+                loading.style.display = 'none';
+
+                if (response.success && response.data && response.data.length > 0) {
+                    let html = '<div class="list-group list-group-flush">';
+                    response.data.forEach(train => {
+                        const statusClass = train.Status === 'Active' ? 'success' : 'secondary';
+                        html += `
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">${train.TrainName}</h6>
+                                        <small class="text-muted">${train.TrainNumber} | ${train.TrainType}</small>
+                                    </div>
+                                    <span class="badge bg-${statusClass}">${train.Status}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p class="text-muted text-center">No trains found</p>';
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                container.innerHTML = '<p class="text-danger text-center">Failed to load trains</p>';
+            }
+        }
+
+        async function loadRecentSchedules() {
+            const container = document.getElementById('schedulesList');
+            const loading = document.getElementById('schedulesLoading');
+
+            try {
+                const response = await API.get(API_ENDPOINTS.schedules.list, { limit: 5 });
+                loading.style.display = 'none';
+
+                if (response.success && response.data && response.data.length > 0) {
+                    let html = '<div class="list-group list-group-flush">';
+                    response.data.forEach(schedule => {
+                        const statusClass = schedule.Status === 'Active' ? 'success' : 'secondary';
+                        html += `
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">${schedule.TrainName || 'Train #' + schedule.TrainID}</h6>
+                                        <small class="text-muted">
+                                            ${formatTime(schedule.DepartureTime)} - ${formatTime(schedule.ArrivalTime)}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-${statusClass}">${schedule.Status}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p class="text-muted text-center">No schedules found</p>';
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                container.innerHTML = '<p class="text-danger text-center">Failed to load schedules</p>';
+            }
+        }
+    </script>
+</body>
+
+</html>

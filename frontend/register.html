@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Railway Reservation System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+    
+    <div id="navbar"></div>
+
+    <main class="py-5">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-7">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-5">
+                            
+                            <div class="text-center mb-4">
+                                <i class="bi bi-person-plus-fill text-primary" style="font-size: 3rem;"></i>
+                                <h2 class="fw-bold mt-3">Create Account</h2>
+                                <p class="text-muted">Join us for easy train bookings</p>
+                            </div>
+
+                            <div id="alertContainer"></div>
+
+                            <form id="registerForm" method="post">
+                                <div class="row">
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="firstName" class="form-label">
+                                            <i class="bi bi-person me-2"></i>First Name *
+                                        </label>
+                                        <input type="text" class="form-control" id="firstName" name="firstName"
+                                            placeholder="Nimal" required>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="lastName" class="form-label">Last Name *</label>
+                                        <input type="text" class="form-control" id="lastName" name="lastName"
+                                            placeholder="Kumara" required>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">
+                                            <i class="bi bi-envelope me-2"></i>Email Address *
+                                        </label>
+                                        <input type="email" class="form-control" id="email" name="email"
+                                            placeholder="nimal@example.com" required>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="phone" class="form-label">
+                                            <i class="bi bi-telephone me-2"></i>Phone Number *
+                                        </label>
+                                        <input type="tel" class="form-control" id="phone" name="phone"
+                                            placeholder="0771234567" pattern="[0-9]{10}" required>
+                                        <small class="text-muted">Format: 0771234567 (10 digits)</small>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="dateOfBirth" class="form-label">
+                                            <i class="bi bi-calendar me-2"></i>Date of Birth
+                                        </label>
+                                        <input type="date" class="form-control" id="dateOfBirth" name="dateOfBirth">
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="gender" class="form-label">
+                                            <i class="bi bi-gender-ambiguous me-2"></i>Gender
+                                        </label>
+                                        <select class="form-select" id="gender" name="gender">
+                                            <option value="">Select Gender</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 mt-3 mb-2">
+                                        <h5 class="fw-bold">Identity Information</h5>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="identificationType" class="form-label">ID Type</label>
+                                        <select class="form-select" id="identificationType" name="identificationType">
+                                            <option value="">Select ID Type</option>
+                                            <option value="NIC">National ID (NIC)</option>
+                                            <option value="Passport">Passport</option>
+                                            <option value="DrivingLicense">Driving License</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="identificationNumber" class="form-label">ID Number</label>
+                                        <input type="text" class="form-control" id="identificationNumber"
+                                            name="identificationNumber" placeholder="Enter ID number">
+                                    </div>
+
+                                    <div class="col-12 mt-3 mb-2">
+                                        <h5 class="fw-bold">Address Information</h5>
+                                    </div>
+
+                                    <div class="col-12 mb-3">
+                                        <label for="address" class="form-label">
+                                            <i class="bi bi-geo-alt me-2"></i>Address
+                                        </label>
+                                        <textarea class="form-control" id="address" name="address" rows="2"
+                                            placeholder="Street address"></textarea>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="city" class="form-label">City</label>
+                                        <input type="text" class="form-control" id="city" name="city"
+                                            placeholder="Colombo">
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="postalCode" class="form-label">Postal Code</label>
+                                        <input type="text" class="form-control" id="postalCode" name="postalCode"
+                                            placeholder="10000">
+                                    </div>
+
+                                    <div class="col-12 mt-3 mb-2">
+                                        <h5 class="fw-bold">Security</h5>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="password" class="form-label">
+                                            <i class="bi bi-lock me-2"></i>Password *
+                                        </label>
+                                        <input type="password" class="form-control" id="password" name="password"
+                                            placeholder="Minimum 6 characters" minlength="6" required>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="confirmPassword" class="form-label">Confirm Password *</label>
+                                        <input type="password" class="form-control" id="confirmPassword"
+                                            name="confirmPassword" placeholder="Re-enter password" minlength="6"
+                                            required>
+                                    </div>
+
+                                    <div class="col-12 mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="termsAccepted"
+                                                name="termsAccepted" required>
+                                            <label class="form-check-label" for="termsAccepted">
+                                                I agree to the <a href="#" class="text-decoration-none">Terms &
+                                                    Conditions</a>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <div class="d-grid">
+                                            <button type="submit" class="btn btn-primary btn-lg" id="registerBtn">
+                                                <i class="bi bi-person-plus me-2"></i>Create Account
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 text-center mt-3">
+                                        <p class="text-muted mb-0">
+                                            Already have an account?
+                                            <a href="login.html" class="fw-bold text-decoration-none">Login here</a>
+                                        </p>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/components.js"></script>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            const registerBtn = document.getElementById('registerBtn');
+            const alertContainer = document.getElementById('alertContainer');
+
+            alertContainer.innerHTML = '';
+
+            if (data.password !== data.confirmPassword) {
+                alertContainer.innerHTML = `
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        Passwords do not match!
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+                return;
+            }
+
+            const userData = {
+                FirstName: data.firstName,
+                LastName: data.lastName,
+                Email: data.email,
+                Phone: data.phone,
+                DateOfBirth: data.dateOfBirth || null,
+                Gender: data.gender || null,
+                IdentificationType: data.identificationType || null,
+                IdentificationNumber: data.identificationNumber || null,
+                Address: data.address || null,
+                City: data.city || null,
+                PostalCode: data.postalCode || null,
+                Password: data.password,
+                Country: 'Sri Lanka'
+            };
+
+            const originalBtnText = registerBtn.innerHTML;
+            showLoading(registerBtn);
+
+            try {
+                const response = await Auth.register(userData);
+
+                if (response.success) {
+                    
+                    alertContainer.innerHTML = `
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            Registration successful! Redirecting to login...
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    `;
+
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    throw new Error(response.error || 'Registration failed');
+                }
+
+            } catch (error) {
+                alertContainer.innerHTML = `
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        ${error.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+
+                hideLoading(registerBtn, originalBtnText);
+            }
+        });
+
+        if (Auth.isAuthenticated()) {
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Train - Railway Reservation System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+    
+    <div id="navbar"></div>
+
+    <main class="py-4">
+        <div class="container">
+            
+            <div class="row mb-4">
+                <div class="col-12">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+                            <li class="breadcrumb-item"><a href="search.html">Search</a></li>
+                            <li class="breadcrumb-item active">Book Train</li>
+                        </ol>
+                    </nav>
+                    <h2 class="fw-bold">
+                        <i class="bi bi-ticket-perforated me-2"></i>Confirm Your Booking
+                    </h2>
+                    <p class="text-muted">Review details and complete your reservation</p>
+                </div>
+            </div>
+
+            <div class="row">
+                
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="bi bi-train-front me-2"></i>Train Details</h5>
+                        </div>
+                        <div class="card-body" id="trainDetails">
+                            <div class="text-center py-4">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-3 text-muted">Loading train details...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-person me-2"></i>Passenger Details</h5>
+                        </div>
+                        <div class="card-body" id="passengerDetails">
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Please <a href="login.html">login</a> to continue with booking.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-grid-3x3 me-2"></i>Select Class & Seats</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Seat Class</label>
+                                    <select class="form-select" id="seatClass" required>
+                                        <option value="">Select Class</option>
+                                        <option value="First">First Class</option>
+                                        <option value="Second">Second Class</option>
+                                        <option value="Third">Third Class</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Number of Seats</label>
+                                    <input type="number" class="form-control" id="numSeats" min="1" max="6" value="1">
+                                </div>
+                            </div>
+
+                            <div id="seatAvailability" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card sticky-top" style="top: 20px;">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Booking Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="bookingSummary">
+                                <p class="text-muted text-center">Select a class to see pricing</p>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-primary w-100" id="confirmBookingBtn" disabled>
+                                <i class="bi bi-check-circle me-2"></i>Confirm Booking
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/components.js"></script>
+    <script src="assets/js/utils.js"></script>
+
+    <script>
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const scheduleId = urlParams.get('schedule');
+        const sourceStation = urlParams.get('source');
+        const destStation = urlParams.get('destination');
+        const travelDate = urlParams.get('date');
+
+        let trainInfo = null;
+        let currentUser = null;
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            
+            if (Auth.isAuthenticated()) {
+                currentUser = Auth.getUser();
+                if (currentUser) {
+                    showPassengerDetails(currentUser);
+                }
+            } else {
+                
+            }
+
+            if (scheduleId) {
+                await loadTrainDetails();
+            } else {
+                document.getElementById('trainDetails').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        No schedule selected. Please <a href="search.html">search for trains</a> first.
+                    </div>
+                `;
+            }
+
+            document.getElementById('seatClass').addEventListener('change', updateSummary);
+            document.getElementById('numSeats').addEventListener('change', updateSummary);
+            document.getElementById('confirmBookingBtn').addEventListener('click', confirmBooking);
+        });
+
+        async function loadTrainDetails() {
+            const container = document.getElementById('trainDetails');
+
+            try {
+                
+                const storedTrain = sessionStorage.getItem('selectedTrain');
+                if (storedTrain) {
+                    trainInfo = JSON.parse(storedTrain);
+                } else {
+                    
+                    trainInfo = {
+                        ScheduleID: scheduleId,
+                        TrainName: 'Selected Train',
+                        SourceStation: sourceStation || 'Boarding Station',
+                        DestinationStation: destStation || 'Alighting Station',
+                        TravelDate: travelDate || new Date().toISOString().split('T')[0],
+                        DepartureTime: '--:--',
+                        ArrivalTime: '--:--'
+                    };
+                }
+
+                container.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary">${trainInfo.TrainName || 'Train'}</h5>
+                            <p class="mb-1"><strong>Train #:</strong> ${trainInfo.TrainNumber || trainInfo.ScheduleID}</p>
+                            <p class="mb-1"><strong>Type:</strong> ${trainInfo.TrainType || 'Express'}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Date:</strong> ${formatDate(trainInfo.TravelDate || travelDate)}</p>
+                            <p class="mb-1"><strong>Departure:</strong> ${trainInfo.DepartureTime || '--:--'}</p>
+                            <p class="mb-1"><strong>Arrival:</strong> ${trainInfo.ArrivalTime || '--:--'}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="text-center">
+                            <h6 class="text-muted mb-1">From</h6>
+                            <h5>${trainInfo.SourceStation || 'Departure'}</h5>
+                        </div>
+                        <div class="text-center">
+                            <i class="bi bi-arrow-right fs-3 text-primary"></i>
+                        </div>
+                        <div class="text-center">
+                            <h6 class="text-muted mb-1">To</h6>
+                            <h5>${trainInfo.DestinationStation || 'Arrival'}</h5>
+                        </div>
+                    </div>
+                `;
+
+                updateSeatAvailability();
+
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Error loading train details: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function showPassengerDetails(user) {
+            document.getElementById('passengerDetails').innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>Name:</strong> ${user.FirstName} ${user.LastName}</p>
+                        <p class="mb-1"><strong>Email:</strong> ${user.Email}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>Phone:</strong> ${user.Phone || 'Not provided'}</p>
+                        <p class="mb-1"><strong>NIC:</strong> ${user.NIC || 'Not provided'}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateSeatAvailability() {
+            const container = document.getElementById('seatAvailability');
+
+            if (!trainInfo) return;
+
+            container.innerHTML = `
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="p-2 border rounded ${trainInfo.FirstClassAvailable > 0 ? 'bg-success-subtle' : 'bg-danger-subtle'}">
+                            <strong>First Class</strong><br>
+                            <span class="badge bg-${trainInfo.FirstClassAvailable > 0 ? 'success' : 'danger'}">
+                                ${trainInfo.FirstClassAvailable || 0} seats
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 border rounded ${trainInfo.SecondClassAvailable > 0 ? 'bg-success-subtle' : 'bg-danger-subtle'}">
+                            <strong>Second Class</strong><br>
+                            <span class="badge bg-${trainInfo.SecondClassAvailable > 0 ? 'success' : 'danger'}">
+                                ${trainInfo.SecondClassAvailable || 0} seats
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 border rounded ${trainInfo.ThirdClassAvailable > 0 ? 'bg-success-subtle' : 'bg-danger-subtle'}">
+                            <strong>Third Class</strong><br>
+                            <span class="badge bg-${trainInfo.ThirdClassAvailable > 0 ? 'success' : 'danger'}">
+                                ${trainInfo.ThirdClassAvailable || 0} seats
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateSummary() {
+            const seatClass = document.getElementById('seatClass').value;
+            const numSeats = parseInt(document.getElementById('numSeats').value) || 1;
+            const container = document.getElementById('bookingSummary');
+            const confirmBtn = document.getElementById('confirmBookingBtn');
+            const user = Auth.getUser();
+
+            if (!seatClass || !trainInfo) {
+                container.innerHTML = '<p class="text-muted text-center">Select a class to see pricing</p>';
+                confirmBtn.disabled = true;
+                return;
+            }
+
+            let fare = 0;
+            switch (seatClass) {
+                case 'First':
+                    fare = parseFloat(trainInfo.FirstClassFare || trainInfo.Fare || 400);
+                    break;
+                case 'Second':
+                    fare = parseFloat(trainInfo.SecondClassFare || (trainInfo.Fare * 0.6) || 250);
+                    break;
+                case 'Third':
+                    fare = parseFloat(trainInfo.ThirdClassFare || (trainInfo.Fare * 0.4) || 150);
+                    break;
+            }
+
+            const totalFare = fare * numSeats;
+
+            container.innerHTML = `
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td>Route</td>
+                        <td class="text-end">${trainInfo.SourceStation} → ${trainInfo.DestinationStation}</td>
+                    </tr>
+                    <tr>
+                        <td>Date</td>
+                        <td class="text-end">${formatDate(trainInfo.TravelDate || travelDate)}</td>
+                    </tr>
+                    <tr>
+                        <td>Class</td>
+                        <td class="text-end">${seatClass} Class</td>
+                    </tr>
+                    <tr>
+                        <td>Seats</td>
+                        <td class="text-end">${numSeats}</td>
+                    </tr>
+                    <tr>
+                        <td>Fare per seat</td>
+                        <td class="text-end">Rs. ${fare.toFixed(2)}</td>
+                    </tr>
+                    <tr class="table-primary">
+                        <td><strong>Total</strong></td>
+                        <td class="text-end"><strong>Rs. ${totalFare.toFixed(2)}</strong></td>
+                    </tr>
+                </table>
+            `;
+
+            confirmBtn.disabled = false;
+
+            if (!user) {
+                if (!document.getElementById('loginWarning')) {
+                    container.innerHTML += `
+                        <div id="loginWarning" class="alert alert-warning mt-3 mb-0">
+                            <small><i class="bi bi-exclamation-triangle me-1"></i>Please login to book</small>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        async function confirmBooking() {
+            const user = Auth.getUser();
+
+            if (!user) {
+                alert('You must be logged in to complete a booking.');
+                sessionStorage.setItem('redirectAfterLogin', window.location.href);
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const seatClass = document.getElementById('seatClass').value;
+            const numSeats = parseInt(document.getElementById('numSeats').value) || 1;
+
+            if (!seatClass) {
+                alert('Please select a seat class');
+                return;
+            }
+
+            const confirmBtn = document.getElementById('confirmBookingBtn');
+            const originalText = confirmBtn.innerHTML;
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+            try {
+                
+                const boardingStationID = parseInt(trainInfo.BoardingStationID || sourceStation || 1);
+                const alightingStationID = parseInt(trainInfo.AlightingStationID || destStation || 8);
+
+                if (isNaN(boardingStationID) || isNaN(alightingStationID)) {
+                    throw new Error("Invalid station IDs. Please try searching again.");
+                }
+
+                const bookingData = {
+                    passenger_id: user.PassengerID,
+                    schedule_id: parseInt(scheduleId),
+                    boarding_station_id: boardingStationID,
+                    alighting_station_id: alightingStationID,
+                    travel_date: trainInfo.TravelDate || travelDate,
+                    seat_class: seatClass,
+                    no_of_seats: numSeats 
+                };
+
+                console.log('Sending booking request:', bookingData);
+
+                const response = await API.post(API_ENDPOINTS.booking.create, bookingData);
+
+                console.log('Booking response:', response);
+
+                if (response.success) {
+                    alert(`Booking Confirmed!\n\nReference: ${response.data.booking_reference}\nTotal: Rs. ${response.data.total_fare}`);
+                    window.location.href = 'bookings.html';
+                } else {
+                    throw new Error(response.error || 'Booking failed');
+                }
+
+            } catch (error) {
+                console.error('Booking Error:', error);
+                alert('Booking failed: ' + error.message);
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = originalText;
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-GB', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+    </script>
+</body>
+
+</html>
